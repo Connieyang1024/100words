@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>幼兒必學100詞彙表（可勾選）</title>
+<style>
+  :root{--bg:#fff;--card:#fff;--text:#222;--muted:#666;--accent:#ff6b6b}
+  body{font-family:system-ui,-apple-system,'Noto Sans TC',Arial;margin:0;background:#f5f7fb;color:var(--text)}
+  .wrap{max-width:900px;margin:24px auto;padding:20px}
+  header{display:flex;align-items:flex-start;gap:12px}
+  h1{margin:0;font-size:22px}
+  .note{color:var(--muted);font-size:14px;margin-top:6px}
+  .controls{margin:14px 0;display:flex;gap:8px;flex-wrap:wrap}
+  button{padding:8px 12px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer}
+  .btn-primary{background:var(--accent);color:#fff;border:none}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+  .group{background:var(--card);padding:12px;border-radius:8px;box-shadow:0 1px 0 rgba(0,0,0,0.04)}
+  .group h3{margin:0 0 8px 0;font-size:16px}
+  .word{display:inline-flex;align-items:center;margin:4px;padding:6px 8px;border-radius:6px;background:#f7f9fc;cursor:pointer;user-select:none}
+  .word.checked{background:#e6ffef;border:1px solid #c8f6d6}
+  .word .tick{display:inline-block;width:18px;height:18px;border-radius:4px;margin-right:8px;background:#fff;border:1px solid #ddd;text-align:center;line-height:18px;font-size:12px}
+  .word.checked .tick{background:var(--accent);color:#fff;border:none}
+  footer{margin-top:20px;color:var(--muted);font-size:13px}
+  @media print{
+    body{background:#fff}
+    .controls, footer, header .note {display:none}
+    .wrap{max-width:800px;padding:0}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>幼兒必學100詞彙表｜可勾選版</h1>
+        <div class="note">點詞即可勾選，資料會存在本地。點「友善列印 / 儲存為 PDF」可輸出。</div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button id="clearBtn">清除所有勾選</button>
+      <button id="printBtn" class="btn-primary">友善列印 / 儲存為 PDF</button>
+      <button id="downloadJson">下載成檔（JSON）</button>
+      <button id="toggleShowAll">切換：顯示已勾選/全部</button>
+    </div>
+
+    <div id="grid" class="grid"></div>
+
+    <footer>
+      建議：請勿直接複製他人長文或圖片（版權問題）。如需授權內容，請聯繫原作者。  
+    </footer>
+  </div>
+
+<script>
+/*  ====== 数据：按组列出（示例，参照原站分组） ====== */
+const groups = [
+  {title:'人物稱謂', items:['爸爸','媽媽','寶寶','阿公','阿嬤','哥哥','姊姊','弟弟','妹妹']},
+  {title:'生活好物', items:['車車','球','書','鞋鞋','襪襪','抱抱','燈','門','床','水','奶','飯飯','麵麵','餅乾','糖果','杯杯','尿布','泡泡','肥皂']},
+  {title:'關鍵動詞', items:['吃','喝','玩','給','看','聽','走','跑','跳','坐','站','躺','抱抱','親親','開','關','洗','睡','起床','穿','脫','畫畫','唱歌','搖搖']},
+  {title:'情境常用語', items:['哈囉','掰掰','謝謝','對不起','好','不要','還要','再一次','沒有了','這是什麼','我的','你的','汪汪','喵喵']},
+  {title:'身體部位', items:['眼睛','鼻子','嘴巴','耳朵','頭','手','腳','肚子']},
+  {title:'感覺/狀態', items:['愛','痛痛','癢癢','餓','飽','想睡覺','開心','生氣','哭哭','大','小','上','下','髒髒','乾淨','好燙','冰冰']}
+];
+
+/* ====== DOM 生成 ====== */
+const grid = document.getElementById('grid');
+function makeWordEl(text, id){
+  const el = document.createElement('div');
+  el.className = 'word';
+  el.dataset.id = id;
+  el.innerHTML = '<span class="tick"></span><span class="label">'+text+'</span>';
+  el.addEventListener('click', ()=> toggleWord(id));
+  return el;
+}
+function render(){
+  grid.innerHTML = '';
+  groups.forEach((g,gi)=> {
+    const box = document.createElement('div');
+    box.className='group';
+    box.innerHTML = `<h3>${g.title}</h3>`;
+    const container = document.createElement('div');
+    g.items.forEach((w,wi)=>{
+      const id = `${gi}-${wi}`;
+      const el = makeWordEl(w,id);
+      container.appendChild(el);
+    });
+    box.appendChild(container);
+    grid.appendChild(box);
+  });
+  applyState();
+}
+
+/* ====== 勾選状态：localStorage ====== */
+const STORAGE_KEY = 'kids_words_checked_v1';
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+function toggleWord(id){
+  state[id] = !state[id];
+  saveState();
+  applyState();
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function applyState(){
+  document.querySelectorAll('.word').forEach(el=>{
+    const id = el.dataset.id;
+    if(state[id]) el.classList.add('checked'); else el.classList.remove('checked');
+  });
+}
+
+/* ====== 控制按钮 ====== */
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  if(!confirm('確定清空所有勾選嗎？')) return;
+  state = {};
+  saveState();
+  applyState();
+});
+document.getElementById('printBtn').addEventListener('click', ()=> {
+  window.print();
+});
+document.getElementById('downloadJson').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'words-checked.json';
+  a.click();
+});
+document.getElementById('toggleShowAll').addEventListener('click', ()=>{
+  const words = document.querySelectorAll('.word');
+  const showingChecked = Array.from(words).some(w=> !w.style.display || w.style.display !== 'none');
+  // 简单切换：若当前显示为全部，则只显示已勾选；再次切换回全部
+  const anyVisibleUnchecked = Array.from(words).some(w=> !w.classList.contains('checked'));
+  if(anyVisibleUnchecked){
+    words.forEach(w => { if(!w.classList.contains('checked')) w.style.display='none'; });
+    document.getElementById('toggleShowAll').textContent = '顯示：全部';
+  } else {
+    words.forEach(w => w.style.display='inline-flex');
+    document.getElementById('toggleShowAll').textContent = '切換：顯示已勾選/全部';
+  }
+});
+
+/* ====== 初始化 ====== */
+render();
+</script>
+</body>
+</html>
